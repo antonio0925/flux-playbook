@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flux Competitive Playbook — Powered by Octave</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ===========================================
+           NEON CYBER THEME
+           =========================================== */
+        :root {
+            --bg-deep: #06060f;
+            --bg-card: rgba(12, 12, 30, 0.9);
+            --cyan: #00f0ff;
+            --cyan-dim: rgba(0, 240, 255, 0.12);
+            --cyan-glow: rgba(0, 240, 255, 0.35);
+            --magenta: #ff00aa;
+            --magenta-dim: rgba(255, 0, 170, 0.1);
+            --magenta-glow: rgba(255, 0, 170, 0.3);
+            --purple: #7c3aed;
+            --purple-dim: rgba(124, 58, 237, 0.12);
+            --green: #00ff88;
+            --green-dim: rgba(0, 255, 136, 0.1);
+            --amber: #ffaa00;
+            --amber-dim: rgba(255, 170, 0, 0.1);
+            --red: #ff3366;
+            --red-dim: rgba(255, 51, 102, 0.1);
+            --text-primary: #e8e8ff;
+            --text-secondary: #8b8baa;
+            --text-muted: #55556a;
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            /* Hybrid sizing: vw for fonts (readability), vh for spacing (fit) */
+            --h1: clamp(2rem, 2.8vw, 3.5rem);
+            --h2: clamp(1.5rem, 2vw, 2.5rem);
+            --h3: clamp(0.95rem, 1.15vw, 1.35rem);
+            --body: clamp(0.88rem, 1vw, 1.15rem);
+            --small: clamp(0.78rem, 0.88vw, 1.05rem);
+            --label: clamp(0.65rem, 0.72vw, 0.85rem);
+            --pad: clamp(1.5rem, 4vh, 4rem);
+            --gap: clamp(0.8rem, 2vh, 2rem);
+            --card-pad: clamp(0.8rem, 2vh, 1.6rem);
+            --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html {
+            height: 100%;
+            overflow-x: hidden;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            height: 100%;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                linear-gradient(rgba(0,240,255,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,240,255,0.025) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===========================================
+           SLIDE: exact viewport, NO overflow
+           =========================================== */
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            scroll-snap-align: start;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            padding: var(--pad);
+        }
+
+        .sc { /* slide-content wrapper */
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: var(--gap);
+            max-height: 100%;
+            overflow: hidden;
+        }
+
+        /* ===========================================
+           PROGRESS BAR
+           =========================================== */
+        .progress {
+            position: fixed;
+            top: 0; left: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--cyan), var(--magenta));
+            z-index: 1000;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 12px var(--cyan-glow);
+        }
+
+        /* ===========================================
+           NAV DOTS
+           =========================================== */
+        .dots {
+            position: fixed;
+            right: clamp(6px, 1vw, 14px);
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 100;
+        }
+        .dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 0;
+        }
+        .dot.on {
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan-glow);
+            transform: scale(1.5);
+        }
+
+        /* ===========================================
+           TYPOGRAPHY
+           =========================================== */
+        h1 { font-family: var(--font-display); font-size: var(--h1); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+        h2 { font-family: var(--font-display); font-size: var(--h2); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
+        h3 { font-family: var(--font-display); font-size: var(--h3); font-weight: 600; line-height: 1.25; }
+        p, li { font-size: var(--body); line-height: 1.45; color: var(--text-secondary); }
+
+        .label {
+            font-family: var(--font-mono);
+            font-size: var(--label);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            font-weight: 500;
+        }
+
+        .lbl-cyan { color: var(--cyan); }
+        .lbl-mag { color: var(--magenta); }
+        .lbl-grn { color: var(--green); }
+        .lbl-amb { color: var(--amber); }
+        .lbl-pur { color: var(--purple); }
+
+        .glow-c { color: var(--cyan); text-shadow: 0 0 20px var(--cyan-glow); }
+        .glow-m { color: var(--magenta); text-shadow: 0 0 20px var(--magenta-glow); }
+
+        /* ===========================================
+           CARDS
+           =========================================== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0,240,255,0.1);
+            border-radius: 10px;
+            padding: var(--card-pad);
+            backdrop-filter: blur(8px);
+        }
+        .card h3 { color: var(--text-primary); }
+        .card p { font-size: var(--small); margin-top: 4px; }
+
+        .bc { border-color: rgba(0,240,255,0.2); }
+        .bm { border-color: rgba(255,0,170,0.15); }
+        .bg { border-color: rgba(0,255,136,0.15); }
+        .bp { border-color: rgba(124,58,237,0.18); }
+        .ba { border-color: rgba(255,170,0,0.15); }
+        .br { border-color: rgba(255,51,102,0.15); }
+
+        /* ===========================================
+           GRIDS
+           =========================================== */
+        .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+        .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+        .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+
+        /* ===========================================
+           BADGES
+           =========================================== */
+        .badge {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: var(--label);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .badge-c { background: var(--cyan-dim); color: var(--cyan); }
+        .badge-m { background: var(--magenta-dim); color: var(--magenta); }
+        .badge-g { background: var(--green-dim); color: var(--green); }
+        .badge-a { background: var(--amber-dim); color: var(--amber); }
+        .badge-p { background: var(--purple-dim); color: var(--purple); }
+        .badge-r { background: var(--red-dim); color: var(--red); }
+
+        /* ===========================================
+           BULLET LISTS
+           =========================================== */
+        .bl {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(0.4rem, 1vh, 0.75rem);
+        }
+        .bl li {
+            font-size: var(--small);
+            padding-left: 1rem;
+            position: relative;
+            line-height: 1.4;
+        }
+        .bl li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5em;
+            width: 4px; height: 4px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 5px var(--cyan-glow);
+        }
+        .bl.mag li::before { background: var(--magenta); box-shadow: 0 0 5px var(--magenta-glow); }
+        .bl.red li::before { background: var(--red); box-shadow: none; }
+
+        /* ===========================================
+           STAT NUMBERS
+           =========================================== */
+        .stat {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 3.5vw, 3.5rem);
+            font-weight: 700;
+            line-height: 1;
+        }
+        .stat-label {
+            font-family: var(--font-mono);
+            font-size: var(--label);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* ===========================================
+           COMPARISON ROWS
+           =========================================== */
+        .cmp {
+            display: grid;
+            grid-template-columns: 1fr 50px 1fr;
+            gap: clamp(0.3rem, 1vw, 1rem);
+            align-items: center;
+            padding: clamp(0.5rem, 1.2vh, 0.9rem) 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .cmp:last-child { border-bottom: none; }
+        .cmp-tag {
+            font-family: var(--font-mono);
+            font-size: var(--label);
+            color: var(--text-muted);
+            text-align: center;
+        }
+        .cmp p { font-size: var(--small); }
+
+        /* ===========================================
+           LEFT-ACCENT CARDS
+           =========================================== */
+        .lcard {
+            background: var(--bg-card);
+            border-left: 3px solid var(--cyan);
+            border-radius: 0 8px 8px 0;
+            padding: var(--card-pad);
+        }
+        .lcard h3 { font-size: var(--body); }
+        .lcard p { font-size: var(--small); margin-top: 2px; }
+        .lcard-m { border-left-color: var(--magenta); }
+        .lcard-g { border-left-color: var(--green); }
+        .lcard-a { border-left-color: var(--amber); }
+        .lcard-p { border-left-color: var(--purple); }
+
+        /* ===========================================
+           DECORATIVE
+           =========================================== */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+            opacity: 0.45;
+        }
+        .orb-c { background: radial-gradient(circle, var(--cyan-glow), transparent 70%); }
+        .orb-m { background: radial-gradient(circle, var(--magenta-glow), transparent 70%); }
+
+        .divider {
+            width: 50px; height: 2px;
+            background: linear-gradient(90deg, var(--cyan), transparent);
+        }
+
+        .snum {
+            position: absolute;
+            bottom: clamp(0.5rem, 1.5vh, 1rem);
+            right: clamp(0.8rem, 2vw, 1.5rem);
+            font-family: var(--font-mono);
+            font-size: var(--label);
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+        }
+
+        /* ===========================================
+           ANIMATIONS
+           =========================================== */
+        .r { opacity: 0; transform: translateY(20px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+        .rl { opacity: 0; transform: translateX(-25px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+        .rr { opacity: 0; transform: translateX(25px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+        .rs { opacity: 0; transform: scale(0.93); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); }
+
+        .slide.v .r, .slide.v .rl, .slide.v .rr, .slide.v .rs {
+            opacity: 1; transform: none;
+        }
+
+        .r:nth-child(1),.rl:nth-child(1),.rs:nth-child(1) { transition-delay: 0.04s; }
+        .r:nth-child(2),.rl:nth-child(2),.rs:nth-child(2) { transition-delay: 0.1s; }
+        .r:nth-child(3),.rl:nth-child(3),.rs:nth-child(3) { transition-delay: 0.16s; }
+        .r:nth-child(4),.rl:nth-child(4),.rs:nth-child(4) { transition-delay: 0.22s; }
+        .r:nth-child(5) { transition-delay: 0.28s; }
+
+        .sg > *:nth-child(1) { transition-delay: 0.04s; }
+        .sg > *:nth-child(2) { transition-delay: 0.08s; }
+        .sg > *:nth-child(3) { transition-delay: 0.12s; }
+        .sg > *:nth-child(4) { transition-delay: 0.16s; }
+
+        /* ===========================================
+           TITLE SLIDE
+           =========================================== */
+        .title-slide { text-align: center; align-items: center; }
+        .title-slide .sc { align-items: center; }
+        .title-slide h1 {
+            font-size: clamp(2.2rem, 3.5vw, 4rem);
+            background: linear-gradient(135deg, var(--text-primary), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ===========================================
+           RESPONSIVE
+           =========================================== */
+        @media (max-height: 700px) {
+            :root {
+                --h1: clamp(1.6rem, 2.4vw, 2.6rem);
+                --h2: clamp(1.2rem, 1.6vw, 2rem);
+                --h3: clamp(0.85rem, 1vw, 1.1rem);
+                --body: clamp(0.78rem, 0.88vw, 1rem);
+                --small: clamp(0.7rem, 0.8vw, 0.9rem);
+                --pad: clamp(1rem, 3vh, 2rem);
+                --gap: clamp(0.6rem, 1.5vh, 1.2rem);
+                --card-pad: clamp(0.6rem, 1.5vh, 1.1rem);
+            }
+        }
+        @media (max-height: 550px) {
+            :root {
+                --pad: clamp(0.6rem, 2vh, 1.2rem);
+                --h1: clamp(1.3rem, 2vw, 1.8rem);
+                --h2: clamp(1rem, 1.4vw, 1.5rem);
+            }
+            .dots { display: none; }
+        }
+        @media (max-width: 768px) {
+            .g2, .g3, .g4 { grid-template-columns: 1fr 1fr; }
+            .cmp { grid-template-columns: 1fr; }
+            .cmp-tag { display: none; }
+        }
+        @media (max-width: 500px) {
+            .g2, .g3, .g4 { grid-template-columns: 1fr; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.15s !important;
+            }
+            html { scroll-behavior: auto; }
+        }
+
+        /* Key hint */
+        .hint {
+            position: fixed;
+            bottom: clamp(0.5rem,1.5vh,1rem);
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: var(--font-mono);
+            font-size: var(--label);
+            color: var(--text-muted);
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+        .hint.hide { opacity: 0; pointer-events: none; }
+        .hint kbd {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 3px;
+            padding: 1px 5px;
+            font-family: var(--font-mono);
+            font-size: inherit;
+        }
+
+        @keyframes pulse { 0%,100%{opacity:0.4;} 50%{opacity:0.7;} }
+    </style>
+</head>
+<body>
+
+<div class="progress" id="prog"></div>
+<nav class="dots" id="dots"></nav>
+<div class="hint" id="hint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> navigate</div>
+
+<!-- =============================================
+     SLIDE 1 — TITLE
+     ============================================= -->
+<section class="slide title-slide" data-i="0">
+    <div class="orb orb-c" style="width:350px;height:350px;top:-12%;right:-6%;"></div>
+    <div class="orb orb-m" style="width:250px;height:250px;bottom:-10%;left:-4%;"></div>
+    <div class="sc">
+        <span class="label lbl-cyan r">Competitive Intelligence</span>
+        <h1 class="r">Real-Time Collaborative<br>PCB Design</h1>
+        <p class="r" style="font-size:var(--body);color:var(--text-secondary);max-width:540px;">
+            A complete go-to-market playbook for <strong style="color:var(--text-primary)">Flux</strong> vs Cadence Allegro
+        </p>
+        <div class="divider r" style="margin:0 auto;"></div>
+        <p class="r" style="font-family:var(--font-mono);font-size:var(--label);color:var(--text-muted);letter-spacing:0.12em;text-transform:uppercase;">
+            Prepared for Lance Cassidy & Matthias Wagner
+        </p>
+        <p class="r" style="font-family:var(--font-mono);font-size:var(--label);letter-spacing:0.2em;text-transform:uppercase;margin-top:clamp(0.5rem,1.5vh,1rem);">
+            Powered by <span style="color:var(--cyan);font-weight:500;">Octave</span>
+        </p>
+    </div>
+    <div class="snum">01 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 2 — WHAT OCTAVE BUILT
+     ============================================= -->
+<section class="slide" data-i="1">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Deliverables</span>
+            <h2>What Octave Built For You</h2>
+        </div>
+        <div class="g4 sg">
+            <div class="card bc rs">
+                <div class="stat glow-c">1</div>
+                <div class="stat-label">Product Analysis</div>
+                <p>Competitive positioning vs Cadence Allegro</p>
+            </div>
+            <div class="card bm rs">
+                <div class="stat glow-m">9</div>
+                <div class="stat-label">Buyer Personas</div>
+                <p>Engineers to manufacturing directors</p>
+            </div>
+            <div class="card bg rs">
+                <div class="stat" style="color:var(--green);">6</div>
+                <div class="stat-label">Use Cases</div>
+                <p>Scenarios, outcomes, business impact</p>
+            </div>
+            <div class="card bp rs">
+                <div class="stat" style="color:var(--purple);">16</div>
+                <div class="stat-label">Qualification Signals</div>
+                <p>8 qualifying + 8 disqualifying</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">02 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 3 — FLUX PRODUCT
+     ============================================= -->
+<section class="slide" data-i="2">
+    <div class="orb orb-c" style="width:250px;height:250px;top:5%;right:-4%;"></div>
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Product Intelligence</span>
+            <h2>Flux, Captured by Octave</h2>
+        </div>
+        <p class="r" style="color:var(--text-primary);max-width:700px;">
+            Explainable AI meets full-featured PCB design — planning, part research, schematic generation, and constraint-aware layout in a collaborative browser workspace.
+        </p>
+        <div class="g2 sg">
+            <div class="card bc rs">
+                <h3>AI-Powered Planning</h3>
+                <p>Natural-language requirements to design plans with sourcing-aware BoM</p>
+            </div>
+            <div class="card bm rs">
+                <h3>Constraint-Aware Layout</h3>
+                <p>Auto-layout producing editable, human-like results aligned to design rules</p>
+            </div>
+            <div class="card bg rs">
+                <h3>Continuous Validation</h3>
+                <p>Electrical + layout rule checks plus supply-chain guardrails in real time</p>
+            </div>
+            <div class="card bp rs">
+                <h3>Browser-Native Collab</h3>
+                <p>Live cursors, comments, permissions — exports Gerbers, drill files, netlists</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">03 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 4 — FOUR DIFFERENTIATORS
+     ============================================= -->
+<section class="slide" data-i="3">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-mag">Competitive Edge</span>
+            <h2>Four Differentiators</h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bc rs">
+                <span class="badge badge-c">Supply</span>
+                <h3 style="margin-top:6px;">Designs Grounded in Real Supply</h3>
+                <p>Live distributor inventory and pricing prevent EOL or unavailable parts from entering the design.</p>
+            </div>
+            <div class="card bm rs">
+                <span class="badge badge-m">Transparency</span>
+                <h3 style="margin-top:6px;">Explainable, Auditable AI</h3>
+                <p>Every AI action has a rationale, cited sources, and reversible checkpoints. Not black-box spaghetti.</p>
+            </div>
+            <div class="card bg rs">
+                <span class="badge badge-g">Quality</span>
+                <h3 style="margin-top:6px;">Constraint-Aware DFM</h3>
+                <p>Routing against stackup, clearance, and impedance constraints. Catches violations as you go.</p>
+            </div>
+            <div class="card bp rs">
+                <span class="badge badge-p">Collaboration</span>
+                <h3 style="margin-top:6px;">Browser-Native, Real-Time</h3>
+                <p>No desktop installs or file shuttling. Same source of truth from requirements to fab outputs.</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">04 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 5 — FLUX VS ALLEGRO
+     ============================================= -->
+<section class="slide" data-i="4">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Head to Head</span>
+            <h2>Flux <span style="color:var(--text-muted);font-weight:400;">vs</span> Cadence Allegro</h2>
+        </div>
+        <div class="r" style="display:flex;flex-direction:column;gap:clamp(0.2rem,0.6vh,0.4rem);">
+            <div class="cmp">
+                <p><strong style="color:var(--cyan);">Browser-native</strong> real-time collaboration, live cursors, shared permissions</p>
+                <div class="cmp-tag">Collab</div>
+                <p><strong style="color:var(--red);">Desktop-bound</strong>, file-based workflows, manual version management</p>
+            </div>
+            <div class="cmp">
+                <p><strong style="color:var(--cyan);">Explainable AI</strong> with rationale, diffs, and reversible checkpoints</p>
+                <div class="cmp-tag">AI</div>
+                <p><strong style="color:var(--red);">Opaque scripts</strong> with limited transparency or auditability</p>
+            </div>
+            <div class="cmp">
+                <p><strong style="color:var(--cyan);">Live supply guardrails</strong> embedded in design from day one</p>
+                <div class="cmp-tag">Supply</div>
+                <p><strong style="color:var(--red);">Post-layout sourcing</strong> with disconnected vendor portals</p>
+            </div>
+            <div class="cmp">
+                <p><strong style="color:var(--cyan);">Continuous validation</strong> — catches issues as they happen</p>
+                <div class="cmp-tag">DRC</div>
+                <p><strong style="color:var(--red);">Late-stage DRC/DFM</strong> after layout is nearly frozen</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">05 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 6 — STRATEGIC INSIGHTS
+     ============================================= -->
+<section class="slide" data-i="5">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-grn">Strategic Insights</span>
+            <h2>Four Angles of Attack</h2>
+        </div>
+        <div class="lcard r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div class="stat glow-c" style="font-size:var(--h2);flex-shrink:0;">01</div>
+            <div><h3 style="color:var(--cyan);">Supply-Chain Embedded Design</h3><p>Live distributor data ensures every design is immediately buildable.</p></div>
+        </div>
+        <div class="lcard lcard-m r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div class="stat glow-m" style="font-size:var(--h2);flex-shrink:0;">02</div>
+            <div><h3 style="color:var(--magenta);">Explainable Automation</h3><p>Every decision documented and justifiable — vs Allegro's opaque scripts.</p></div>
+        </div>
+        <div class="lcard lcard-g r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div class="stat" style="color:var(--green);font-size:var(--h2);flex-shrink:0;">03</div>
+            <div><h3 style="color:var(--green);">True Browser-Native Collaboration</h3><p>No installs, no file shuttling. Allegro remains siloed.</p></div>
+        </div>
+        <div class="lcard lcard-a r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div class="stat" style="color:var(--amber);font-size:var(--h2);flex-shrink:0;">04</div>
+            <div><h3 style="color:var(--amber);">Proactive Part Prevention</h3><p>Unavailable parts blocked from entering the design entirely.</p></div>
+        </div>
+    </div>
+    <div class="snum">06 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 7 — APPROACH ANGLES
+     ============================================= -->
+<section class="slide" data-i="6">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-amb">Sales Enablement</span>
+            <h2>How to Lead the Conversation</h2>
+        </div>
+        <div class="lcard r">
+            <h3 style="color:var(--cyan);">Open with Collaboration Pain</h3>
+            <p>Highlight browser-native real-time collaboration vs Allegro's desktop silos and manual file handling.</p>
+        </div>
+        <div class="lcard lcard-m r">
+            <h3 style="color:var(--magenta);">Frame AI as the Fix for Opacity</h3>
+            <p>Position explainable AI as the answer to Allegro's opaque, script-driven processes.</p>
+        </div>
+        <div class="lcard lcard-g r">
+            <h3 style="color:var(--green);">Call Out Supply Chain Risk</h3>
+            <p>Highlight late-stage manufacturing surprises in Allegro, then position live guardrails as prevention.</p>
+        </div>
+        <div class="lcard lcard-a r">
+            <h3 style="color:var(--amber);">Sell the Unified Workspace</h3>
+            <p>Show how Flux collapses fragmented workflows into one workspace that accelerates review cycles.</p>
+        </div>
+    </div>
+    <div class="snum">07 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 8 — EXECUTIVE NARRATIVE
+     ============================================= -->
+<section class="slide" data-i="7">
+    <div class="orb orb-m" style="width:280px;height:280px;bottom:-8%;right:-4%;"></div>
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-mag">Executive Narrative</span>
+            <h2>The C-Suite Pitch</h2>
+        </div>
+        <div class="card bc r" style="background:linear-gradient(135deg,rgba(0,240,255,0.04),transparent);">
+            <p style="color:var(--text-primary);"><strong style="color:var(--cyan);">Allegro traps teams</strong> in manual file management and siloed reviews. Flux enables real-time collaboration — eliminating version drift and delays.</p>
+        </div>
+        <div class="card bm r" style="background:linear-gradient(135deg,rgba(255,0,170,0.04),transparent);">
+            <p style="color:var(--text-primary);"><strong style="color:var(--magenta);">Late-stage checks create costly surprises.</strong> Flux aligns every decision to real manufacturing and supply-chain realities continuously.</p>
+        </div>
+        <div class="card bg r" style="background:linear-gradient(135deg,rgba(0,255,136,0.04),transparent);">
+            <p style="color:var(--text-primary);"><strong style="color:var(--green);">Allegro's scripts are opaque.</strong> Flux documents and allows overrides for every step — full transparency and control.</p>
+        </div>
+        <div class="card bp r" style="background:linear-gradient(135deg,rgba(124,58,237,0.04),transparent);">
+            <p style="color:var(--text-primary);"><strong style="color:var(--purple);">Instead of reacting to stockouts</strong>, live guardrails prevent mismatched or EOL parts from entering the design at all.</p>
+        </div>
+    </div>
+    <div class="snum">08 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 9 — PERSONA MAP (TOP ROW)
+     ============================================= -->
+<section class="slide" data-i="8">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-pur">Buyer Personas</span>
+            <h2>9 Personas Mapped — Engineering</h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bc rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9881;</div>
+                <div><h3>Electrical Engineer</h3><p>Hands-on IC designer. Judged on first-pass success and schedule.</p></div>
+            </div>
+            <div class="card bc rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9733;</div>
+                <div><h3>EE Manager</h3><p>Team lead. Owns schedule, design quality, and tool strategy.</p></div>
+            </div>
+            <div class="card bm rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9670;</div>
+                <div><h3>Director of EE</h3><p>Owns delivery quality, technical direction, and on-time releases.</p></div>
+            </div>
+            <div class="card bm rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9650;</div>
+                <div><h3>Director of HW Engineering</h3><p>End-to-end HW delivery. Cost, velocity, unit economics.</p></div>
+            </div>
+        </div>
+        <p class="r" style="color:var(--text-muted);font-size:var(--small);text-align:center;">
+            Each persona includes pain points, value propositions, key concerns, and tailored messaging.
+        </p>
+    </div>
+    <div class="snum">09 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 10 — PERSONA MAP (BOTTOM ROW)
+     ============================================= -->
+<section class="slide" data-i="9">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-pur">Buyer Personas</span>
+            <h2>9 Personas Mapped — Operations & Cross-functional</h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bg rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9670;</div>
+                <div><h3>Engineering Manager</h3><p>Process orchestrator. Schedule predictability and first-pass yield.</p></div>
+            </div>
+            <div class="card bg rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9733;</div>
+                <div><h3>Product Design Lead</h3><p>Senior engineer owning technical quality and delivery.</p></div>
+            </div>
+            <div class="card ba rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9635;</div>
+                <div><h3>Component Librarian</h3><p>Parts database custodian. Sits between engineering and purchasing.</p></div>
+            </div>
+            <div class="card bp rs" style="display:flex;gap:clamp(0.3rem,0.8vw,0.6rem);">
+                <div style="font-size:clamp(1rem,2.5vh,1.5rem);flex-shrink:0;">&#9878;</div>
+                <div><h3>Manufacturing Directors</h3><p>Dir. of Mfg Eng + Head of Mfg Eng. Design-to-factory bridge.</p></div>
+            </div>
+        </div>
+        <p class="r" style="color:var(--text-muted);font-size:var(--small);text-align:center;">
+            Manufacturing personas focus on DFM/DFA, NPI ramp, yield targets, and supply chain stability.
+        </p>
+    </div>
+    <div class="snum">10 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 11 — ELECTRICAL ENGINEER DEEP DIVE
+     ============================================= -->
+<section class="slide" data-i="10">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Persona Deep Dive</span>
+            <h2>Electrical Engineer <span class="badge badge-c">Primary User</span></h2>
+        </div>
+        <div class="g2">
+            <div class="rl" style="display:flex;flex-direction:column;gap:var(--gap);">
+                <h3 style="color:var(--magenta);font-size:var(--body);">Pain Points</h3>
+                <ul class="bl mag">
+                    <li>Time lost on symbols, footprints, wiring, reference designators</li>
+                    <li>Stale distributor data leads to late stockouts and redesigns</li>
+                    <li>Reviews fragmented across PDFs, screenshots, email</li>
+                </ul>
+            </div>
+            <div class="rr" style="display:flex;flex-direction:column;gap:var(--gap);">
+                <h3 style="color:var(--cyan);font-size:var(--body);">Value Props</h3>
+                <ul class="bl">
+                    <li><strong>Enforce Constraints, Avoid Respins</strong> — embedded guardrails</li>
+                    <li><strong>Live Supply: Practical BoMs</strong> — AI part selection + live data</li>
+                    <li><strong>Layout Velocity</strong> — auto-routing matching senior output</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="snum">11 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 12 — EE MANAGER DEEP DIVE
+     ============================================= -->
+<section class="slide" data-i="11">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-grn">Persona Deep Dive</span>
+            <h2>EE Manager <span class="badge badge-g">Budget Holder</span></h2>
+        </div>
+        <div class="g2">
+            <div class="rl" style="display:flex;flex-direction:column;gap:var(--gap);">
+                <h3 style="color:var(--magenta);font-size:var(--body);">What Keeps Them Up</h3>
+                <ul class="bl mag">
+                    <li>Senior engineers waste cycles policing junior work</li>
+                    <li>Purchasing discovers stockouts after layout is frozen</li>
+                    <li>Fragmented tools: eCAD + drives + portals + spreadsheets</li>
+                </ul>
+            </div>
+            <div class="rr" style="display:flex;flex-direction:column;gap:var(--gap);">
+                <h3 style="color:var(--cyan);font-size:var(--body);">How Flux Wins</h3>
+                <ul class="bl">
+                    <li><strong>Prevent errors at source</strong> — AI checks before late-stage DRC</li>
+                    <li><strong>Live data, no surprises</strong> — catches issues before purchasing</li>
+                    <li><strong>Automated routing</strong> — constraint-aware, correct first time</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="snum">12 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 13 — DIRECTOR LEVEL
+     ============================================= -->
+<section class="slide" data-i="12">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-mag">Persona Deep Dive</span>
+            <h2>Director Level <span class="badge badge-m">Decision Maker</span></h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bc rs">
+                <h3 style="color:var(--cyan);">Director of Electrical Eng</h3>
+                <p>Owns delivery quality, technical direction, on-time releases. Cares about team throughput and first-pass yield.</p>
+                <div style="margin-top:clamp(0.3rem,0.8vh,0.5rem);display:flex;gap:6px;flex-wrap:wrap;">
+                    <span class="badge badge-c">Tool Strategy</span>
+                    <span class="badge badge-c">Scaling Knowledge</span>
+                </div>
+            </div>
+            <div class="card bm rs">
+                <h3 style="color:var(--magenta);">Director of HW Engineering</h3>
+                <p>End-to-end delivery: architecture through manufacturing. Judged on quality, velocity, unit cost.</p>
+                <div style="margin-top:clamp(0.3rem,0.8vh,0.5rem);display:flex;gap:6px;flex-wrap:wrap;">
+                    <span class="badge badge-m">Cost Control</span>
+                    <span class="badge badge-m">Process Owner</span>
+                </div>
+            </div>
+        </div>
+        <div class="card r" style="text-align:center;border-color:rgba(255,255,255,0.06);">
+            <p style="color:var(--text-primary);"><strong>Key message:</strong> Flux collapses fragmented tool stacks into one collaborative environment — enforce standards, see progress, protect schedules without tribal knowledge.</p>
+        </div>
+    </div>
+    <div class="snum">13 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 14 — MANUFACTURING + SUPPORTING
+     ============================================= -->
+<section class="slide" data-i="13">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-pur">Persona Deep Dive</span>
+            <h2>Manufacturing & Library</h2>
+        </div>
+        <div class="g3 sg">
+            <div class="card bp rs">
+                <h3>Dir. of Mfg Engineering</h3>
+                <p>DFM/NPI owner. Needs automated fab deliverables, continuous constraint enforcement, proactive supply validation.</p>
+            </div>
+            <div class="card ba rs">
+                <h3>Head of Mfg Engineering</h3>
+                <p>Process stability owner. Needs unified design-to-mfg workflow, practical DFM optimization, supply integration.</p>
+            </div>
+            <div class="card bc rs">
+                <h3>Component Librarian</h3>
+                <p>Parts data guardian. Needs single source of truth, proactive supply integrity, enforced manufacturability.</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">14 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 15 — USE CASES OVERVIEW
+     ============================================= -->
+<section class="slide" data-i="14">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Use Cases</span>
+            <h2>6 High-Impact Scenarios</h2>
+        </div>
+        <div class="g3 sg">
+            <div class="card bc rs" style="text-align:center;">
+                <h3>Supply Chain Risk</h3>
+                <p>Prevent late-stage sourcing scrambles</p>
+            </div>
+            <div class="card bm rs" style="text-align:center;">
+                <h3>Mfg Output Generation</h3>
+                <p>Automated, clean fab packages</p>
+            </div>
+            <div class="card bg rs" style="text-align:center;">
+                <h3>Reducing Cost to Build</h3>
+                <p>Control cost upfront, not after</p>
+            </div>
+        </div>
+        <div class="g3 sg" style="margin-top:var(--gap);">
+            <div class="card bp rs" style="text-align:center;">
+                <h3>Constraint Enforcement</h3>
+                <p>Live contract, not a final checklist</p>
+            </div>
+            <div class="card ba rs" style="text-align:center;">
+                <h3>AI-Driven Part Selection</h3>
+                <p>Live supply data in design decisions</p>
+            </div>
+            <div class="card br rs" style="text-align:center;">
+                <h3>Constraint Auto-Routing</h3>
+                <p>Rules embedded in routing from start</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">15 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 16 — USE CASE: SUPPLY CHAIN
+     ============================================= -->
+<section class="slide" data-i="15">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Use Case</span>
+            <h2>Supply Chain Risk Mitigation</h2>
+        </div>
+        <div class="lcard r">
+            <h3 style="color:var(--cyan);">The Scenario</h3>
+            <p>Team finalizing a board discovers a central power regulator is unavailable or locked behind NCNR terms. Engineers scramble to rework schematic and layout under time pressure.</p>
+        </div>
+        <div class="g2 sg">
+            <div class="card bg rs">
+                <h3 style="color:var(--green);">Desired Outcome</h3>
+                <p>Boards sourced at stable prices without redesign. Preapproved alternates in the BoM. Higher launch confidence.</p>
+            </div>
+            <div class="card bm rs">
+                <h3 style="color:var(--magenta);">Business Impact</h3>
+                <p>On-time delivery reputation. Finance plans margins confidently. Engineering shifts from firefighting to innovation.</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">16 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 17 — USE CASE: CONSTRAINT ENFORCEMENT
+     ============================================= -->
+<section class="slide" data-i="16">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-pur">Use Case</span>
+            <h2>Design Constraint Enforcement</h2>
+        </div>
+        <div class="lcard lcard-p r">
+            <h3 style="color:var(--purple);">The Scenario</h3>
+            <p>Cost-down revision swaps MOSFETs with different thermal characteristics. Constraint checks only run at final signoff — overstressed components aren't caught until field units fail.</p>
+        </div>
+        <div class="g2 sg">
+            <div class="card bg rs">
+                <h3 style="color:var(--green);">Desired Outcome</h3>
+                <p>Every change checked against electrical, layout, and manufacturing rules. Continuous feedback loop as engineers work.</p>
+            </div>
+            <div class="card bm rs">
+                <h3 style="color:var(--magenta);">Business Impact</h3>
+                <p>Predictable roadmaps. Fewer boards scrapped. Durable design governance — explicit and continuously enforced.</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">17 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 18 — USE CASE: AI PART SELECTION
+     ============================================= -->
+<section class="slide" data-i="17">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-amb">Use Case</span>
+            <h2>AI-Driven Part Selection</h2>
+        </div>
+        <div class="lcard lcard-a r">
+            <h3 style="color:var(--amber);">The Scenario</h3>
+            <p>Team finishes layout on a new IoT board, hands BoM to purchasing — learns key regulators and RF components are on long lead times. Emergency swaps invalidate footprints and require re-routing.</p>
+        </div>
+        <div class="g2 sg">
+            <div class="card bg rs">
+                <h3 style="color:var(--green);">Desired Outcome</h3>
+                <p>Component selections valid from design through purchasing. BoMs hitting cost and margin targets reliably.</p>
+            </div>
+            <div class="card bm rs">
+                <h3 style="color:var(--magenta);">Business Impact</h3>
+                <p>Timelines less exposed to surprise sourcing problems. More competitive hardware with consistent margins.</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">18 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 19 — USE CASE: AUTO-ROUTING
+     ============================================= -->
+<section class="slide" data-i="18">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-mag">Use Case</span>
+            <h2>Constraint-Based Auto-Routing</h2>
+        </div>
+        <div class="lcard lcard-m r">
+            <h3 style="color:var(--magenta);">The Scenario</h3>
+            <p>Mixed-signal board nearing deadline. Only way to hit the date is a senior engineer hand-routing nights and weekends. Without constraint-aware auto-routing, they either slip or accept higher risk.</p>
+        </div>
+        <div class="g2 sg">
+            <div class="card bg rs">
+                <h3 style="color:var(--green);">Desired Outcome</h3>
+                <p>Bulk routing offloaded to automation that respects clearances, layers, and priorities. Engineers focus on fine-tuning.</p>
+            </div>
+            <div class="card bc rs">
+                <h3 style="color:var(--cyan);">Business Impact</h3>
+                <p>Routing no longer the long pole. More variants shipped without increasing headcount. Fewer last-minute layout issues.</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">19 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 20 — QUALIFICATION
+     ============================================= -->
+<section class="slide" data-i="19">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-grn">Qualification</span>
+            <h2>Ideal Customer Signals</h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bg rs"><p><strong style="color:var(--green);">&#10003; Distributed teams</strong> — multiple offices or remote engineers</p></div>
+            <div class="card bg rs"><p><strong style="color:var(--green);">&#10003; Active PCB development</strong> — custom electronic hardware</p></div>
+            <div class="card bg rs"><p><strong style="color:var(--green);">&#10003; Rapid prototyping culture</strong> — frequent product iteration</p></div>
+            <div class="card bg rs"><p><strong style="color:var(--green);">&#10003; Supply-volatile markets</strong> — IoT, automotive, consumer</p></div>
+            <div class="card bg rs"><p><strong style="color:var(--green);">&#10003; Cloud-forward culture</strong> — history of cloud tool adoption</p></div>
+            <div class="card bg rs"><p><strong style="color:var(--green);">&#10003; 50+ employees</strong> — meaningful collaboration needs</p></div>
+        </div>
+    </div>
+    <div class="snum">20 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 21 — DISQUALIFICATION
+     ============================================= -->
+<section class="slide" data-i="20">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-mag">Disqualification</span>
+            <h2>When to Walk Away</h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card br rs"><p><strong style="color:var(--red);">&#10005; Software-only</strong> — no hardware product lines</p></div>
+            <div class="card br rs"><p><strong style="color:var(--red);">&#10005; Defense/classified</strong> — cloud tools restricted</p></div>
+            <div class="card br rs"><p><strong style="color:var(--red);">&#10005; Micro-team (&lt;5)</strong> — limited collab needs</p></div>
+            <div class="card br rs"><p><strong style="color:var(--red);">&#10005; Off-the-shelf only</strong> — no custom PCB design</p></div>
+            <div class="card br rs"><p><strong style="color:var(--red);">&#10005; Deep legacy lock-in</strong> — heavy Allegro investment</p></div>
+            <div class="card br rs"><p><strong style="color:var(--red);">&#10005; Fully outsourced HW</strong> — no internal design need</p></div>
+        </div>
+    </div>
+    <div class="snum">21 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 22 — WHAT OCTAVE DID
+     ============================================= -->
+<section class="slide" data-i="21">
+    <div class="orb orb-c" style="width:300px;height:300px;top:-8%;left:-4%;"></div>
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">The Platform</span>
+            <h2>What Octave Did Here</h2>
+        </div>
+        <div class="lcard r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div class="stat glow-c" style="font-size:var(--h2);flex-shrink:0;">&#9889;</div>
+            <div><h3>Deep Competitive Intelligence</h3><p>Analyzed Flux vs Allegro across capabilities, workflows, and positioning — automatically.</p></div>
+        </div>
+        <div class="lcard lcard-m r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div class="stat glow-m" style="font-size:var(--h2);flex-shrink:0;">&#9734;</div>
+            <div><h3>Persona-Specific Messaging</h3><p>Tailored value props, pain points, and approach angles for 9 distinct buyer personas.</p></div>
+        </div>
+        <div class="lcard lcard-g r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div style="color:var(--green);font-size:var(--h2);flex-shrink:0;">&#9878;</div>
+            <div><h3>Actionable Use Cases</h3><p>6 complete use cases with scenarios, outcomes, business drivers, and quantifiable impact.</p></div>
+        </div>
+        <div class="lcard lcard-p r" style="display:flex;gap:clamp(0.4rem,1vw,0.8rem);align-items:center;">
+            <div style="color:var(--purple);font-size:var(--h2);flex-shrink:0;">&#9775;</div>
+            <div><h3>Qualification Framework</h3><p>Complete qualifying + disqualifying signals so your team knows exactly who to pursue.</p></div>
+        </div>
+    </div>
+    <div class="snum">22 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 23 — SEQUENCE AGENT: BRIGETTE OAKES
+     ============================================= -->
+<section class="slide" data-i="22">
+    <div class="orb orb-m" style="width:280px;height:280px;top:-8%;right:-5%;"></div>
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-mag">Live Agent Demo</span>
+            <h2>Sequence Agent <span style="color:var(--text-muted);font-weight:400;">→</span> Firefly Aerospace</h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bm rs" style="display:flex;flex-direction:column;gap:clamp(0.4rem,1vh,0.8rem);">
+                <span class="badge badge-m">Prospect</span>
+                <h3>Brigette Oakes</h3>
+                <p style="color:var(--text-primary);">VP, Engineering Systems — Firefly Aerospace</p>
+                <p style="font-family:var(--font-mono);font-size:var(--label);color:var(--text-muted);word-break:break-all;">linkedin.com/in/brigette-oakes-3b4b41100</p>
+            </div>
+            <div class="card bc rs" style="display:flex;flex-direction:column;gap:clamp(0.4rem,1vh,0.8rem);">
+                <span class="badge badge-c">What Octave Did</span>
+                <ul class="bl" style="margin-top:2px;">
+                    <li>Enriched prospect & company intelligence</li>
+                    <li>Matched persona: Director of HW Engineering</li>
+                    <li>Generated 4-step cold outbound sequence</li>
+                    <li>Personalized to Firefly's lunar & space work</li>
+                </ul>
+            </div>
+        </div>
+        <div class="card r" style="text-align:center;border-color:rgba(255,0,170,0.15);background:linear-gradient(135deg,rgba(255,0,170,0.03),transparent);">
+            <p style="color:var(--text-primary);">Below are the <strong style="color:var(--magenta);">actual emails Octave generated</strong> — ready to send, no editing needed.</p>
+        </div>
+    </div>
+    <div class="snum">23 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 24 — EMAILS 1 & 2
+     ============================================= -->
+<section class="slide" data-i="23">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Generated Sequence</span>
+            <h2>Emails 1 & 2 <span style="color:var(--text-muted);font-size:var(--small);font-weight:400;">→ Brigette Oakes</span></h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bc rs" style="display:flex;flex-direction:column;gap:clamp(0.3rem,0.8vh,0.6rem);">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="badge badge-c">Step 1</span>
+                    <h3 style="font-size:var(--small);">BOM Risks for Launch Schedules</h3>
+                </div>
+                <p>Firefly's recent lunar work makes me think your team spends time chasing last-minute part issues that threaten test and launch dates.</p>
+                <p style="color:var(--cyan);">Flux ties schematic choices to live distributor stock so designs are grounded in what you can actually buy and build.</p>
+                <p style="color:var(--text-muted);font-style:italic;">"Do you have a simple way today to spot BOM risks fast?"</p>
+            </div>
+            <div class="card bm rs" style="display:flex;flex-direction:column;gap:clamp(0.3rem,0.8vh,0.6rem);">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="badge badge-m">Step 2</span>
+                    <h3 style="font-size:var(--small);">Design Alignment For Mission Readiness</h3>
+                </div>
+                <p>Your work on lunar and in-space systems means teams must align electrical, mechanical, and manufacturing choices early.</p>
+                <p style="color:var(--magenta);">Flux ties design intent and live part data together so risks surface during review, not after boards arrive.</p>
+                <p style="color:var(--text-muted);font-style:italic;">"Do you have a simple way to catch those misalignments fast?"</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">24 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 25 — EMAILS 3 & 4
+     ============================================= -->
+<section class="slide" data-i="24">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-grn">Generated Sequence</span>
+            <h2>Emails 3 & 4 <span style="color:var(--text-muted);font-size:var(--small);font-weight:400;">→ Brigette Oakes</span></h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bg rs" style="display:flex;flex-direction:column;gap:clamp(0.3rem,0.8vh,0.6rem);">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="badge badge-g">Step 3</span>
+                    <h3 style="font-size:var(--small);">Design Cycles and Schematic Capture</h3>
+                </div>
+                <p>Your background in propulsion, cryogenics, and vehicle systems suggests you value time for true engineering choices.</p>
+                <p style="color:var(--green);">Schematic capture and first-pass layout still eat up cycles your senior engineers should spend on vehicle architecture.</p>
+                <p style="color:var(--text-muted);font-style:italic;">"Would you be open to a short call to see if we can save your team some of that time?"</p>
+            </div>
+            <div class="card bp rs" style="display:flex;flex-direction:column;gap:clamp(0.3rem,0.8vh,0.6rem);">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="badge badge-p">Step 4</span>
+                    <h3 style="font-size:var(--small);">Buildable Designs For Firefly</h3>
+                </div>
+                <p>I wanted to close out my outreach with one final note. Flux might help your teams avoid late-stage part surprises.</p>
+                <p style="color:var(--purple);">Tying schematic and layout choices to live component availability can protect launch and test schedules.</p>
+                <p style="color:var(--text-muted);font-style:italic;">"I'm happy to reconnect when the timing works for you."</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">25 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 26 — OCTAVE CAPABILITIES
+     ============================================= -->
+<section class="slide" data-i="25">
+    <div class="sc">
+        <div class="r">
+            <span class="label lbl-cyan">Beyond This Playbook</span>
+            <h2>What Else Octave Does</h2>
+        </div>
+        <div class="g2 sg">
+            <div class="card bc rs">
+                <h3>Personalized Email Sequences</h3>
+                <p>AI-generated outreach tailored to each persona and company — ready to send.</p>
+            </div>
+            <div class="card bm rs">
+                <h3>Account Research & Enrichment</h3>
+                <p>Deep intelligence on any prospect company or contact before the first call.</p>
+            </div>
+            <div class="card bg rs">
+                <h3>Call Prep & Discovery</h3>
+                <p>Discovery questions, talking points, and objection handling for every meeting.</p>
+            </div>
+            <div class="card bp rs">
+                <h3>Deal Intelligence</h3>
+                <p>Pipeline coaching, win/loss analysis, and competitive battlecards from real conversations.</p>
+            </div>
+        </div>
+    </div>
+    <div class="snum">26 / 27</div>
+</section>
+
+<!-- =============================================
+     SLIDE 24 — CTA
+     ============================================= -->
+<section class="slide title-slide" data-i="26">
+    <div class="orb orb-c" style="width:400px;height:400px;top:-15%;right:-8%;animation:pulse 4s ease-in-out infinite;"></div>
+    <div class="orb orb-m" style="width:300px;height:300px;bottom:-12%;left:-6%;animation:pulse 4s ease-in-out infinite 2s;"></div>
+    <div class="sc">
+        <span class="label lbl-cyan r">Next Steps</span>
+        <h1 class="r" style="font-size:clamp(2rem, 3vw, 3.5rem);">This Is What Octave<br>Does for Every Deal</h1>
+        <p class="r" style="font-size:var(--body);color:var(--text-secondary);max-width:600px;">
+            Competitive intelligence, persona messaging, use cases, qualification, and personalized outreach — generated and ready to activate.
+        </p>
+        <div class="divider r" style="margin:0 auto;"></div>
+        <p class="r" style="font-size:var(--body);color:var(--text-secondary);">
+            Lance & Matthias — let's talk about powering Flux's GTM with Octave.
+        </p>
+        <p class="r" style="font-family:var(--font-mono);font-size:var(--label);letter-spacing:0.2em;text-transform:uppercase;margin-top:clamp(0.5rem,2vh,1.5rem);">
+            <span style="color:var(--cyan);font-weight:500;">Octave</span> — Intelligence that sells
+        </p>
+    </div>
+    <div class="snum">27 / 27</div>
+</section>
+
+<!-- ===========================================
+     JAVASCRIPT
+     =========================================== -->
+<script>
+class Deck {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.n = this.slides.length;
+        this.cur = 0;
+        this.locked = false;
+        this.cooldown = 700;
+        this.prog = document.getElementById('prog');
+        this.dotsEl = document.getElementById('dots');
+        this.hint = document.getElementById('hint');
+        this.init();
+    }
+    init() {
+        this.mkDots();
+        this.observe();
+        this.keys();
+        this.wheel();
+        this.touch();
+        this.update();
+        setTimeout(() => this.hint && this.hint.classList.add('hide'), 4000);
+    }
+    mkDots() {
+        for (let i = 0; i < this.n; i++) {
+            const d = document.createElement('button');
+            d.className = 'dot' + (i === 0 ? ' on' : '');
+            d.setAttribute('aria-label', 'Slide ' + (i+1));
+            d.onclick = () => this.go(i);
+            this.dotsEl.appendChild(d);
+        }
+    }
+    observe() {
+        const obs = new IntersectionObserver(es => {
+            es.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('v');
+                    const i = parseInt(e.target.dataset.i);
+                    if (!isNaN(i)) { this.cur = i; this.update(); }
+                }
+            });
+        }, { threshold: 0.35 });
+        this.slides.forEach(s => obs.observe(s));
+    }
+    keys() {
+        document.addEventListener('keydown', e => {
+            this.hideHint();
+            if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); this.next(); }
+            if (['ArrowLeft','ArrowUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+            if (e.key === 'Home') { e.preventDefault(); this.go(0); }
+            if (e.key === 'End') { e.preventDefault(); this.go(this.n-1); }
+        });
+    }
+    wheel() {
+        document.addEventListener('wheel', e => {
+            if (this.locked) return;
+            this.hideHint();
+            if (Math.abs(e.deltaY) > 25) {
+                this.locked = true;
+                e.deltaY > 0 ? this.next() : this.prev();
+                setTimeout(() => this.locked = false, this.cooldown);
+            }
+        }, { passive: true });
+    }
+    touch() {
+        let sy = 0;
+        document.addEventListener('touchstart', e => { sy = e.touches[0].clientY; this.hideHint(); }, { passive: true });
+        document.addEventListener('touchend', e => {
+            const dy = sy - e.changedTouches[0].clientY;
+            if (Math.abs(dy) > 50) { dy > 0 ? this.next() : this.prev(); }
+        }, { passive: true });
+    }
+    next() { if (this.cur < this.n - 1) this.go(this.cur + 1); }
+    prev() { if (this.cur > 0) this.go(this.cur - 1); }
+    go(i) {
+        if (i < 0 || i >= this.n) return;
+        this.cur = i;
+        this.slides[i].scrollIntoView({ behavior: 'smooth' });
+        this.update();
+    }
+    update() {
+        this.prog.style.width = ((this.cur + 1) / this.n * 100) + '%';
+        this.dotsEl.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === this.cur));
+    }
+    hideHint() { if (this.hint) this.hint.classList.add('hide'); }
+}
+document.addEventListener('DOMContentLoaded', () => new Deck());
+</script>
+</body>
+</html>
